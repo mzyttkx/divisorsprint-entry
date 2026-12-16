@@ -97,6 +97,36 @@ def rho(n):
         c += 1
         y = (y + 1) % n
 
+def _iroot(n, k):
+    """Floor of the k-th root of n, by binary search on bit length."""
+    if n < 2:
+        return n
+    lo, hi = 1, 1 << ((n.bit_length() + k - 1) // k + 1)
+    while lo + 1 < hi:
+        mid = (lo + hi) // 2
+        if pow(mid, k) <= n:
+            lo = mid
+        else:
+            hi = mid
+    return lo
+
+def _perfect_power(n):
+    """(base, exponent) if n is a perfect power, else None.
+
+    Only prime exponents need testing: a composite exponent's power
+    is also a power with any prime divisor of that exponent. Prime
+    powers are rho's slowest case (the factor it hunts is large),
+    so peeling them off here first is a straight win.
+    """
+    for k in (61, 59, 53, 47, 43, 41, 37, 31, 29, 23, 19, 17,
+              13, 11, 7, 5, 3, 2):
+        if (1 << k) > n:
+            continue
+        r = _iroot(n, k)
+        if r > 1 and pow(r, k) == n:
+            return r, k
+    return None
+
 def factor(n, out):
     if n == 1:
         return
@@ -107,6 +137,14 @@ def factor(n, out):
     if r * r == n:
         factor(r, out)
         factor(r, out)
+        return
+    pp = _perfect_power(n)
+    if pp is not None:
+        base, exp = pp
+        sub = {}
+        factor(base, sub)
+        for p, e in sub.items():
+            out[p] = out.get(p, 0) + e * exp
         return
     d = rho(n)
     factor(d, out)
